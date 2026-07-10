@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- SEO Meta Tags -->
+    <title>Browse Lands | auraLands Premium Directory</title>
+    <meta name="description" content="Explore properties for sale in Sri Lanka. Use our real-time interactive mapping and filter by district, price range, and sizes." />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+              display: ['Outfit', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
+                400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
+                800: '#166534', 900: '#14532d',
+              }
+            }
+          }
+        }
+      }
+    </script>
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css" />
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="bg-[#0b0f19] text-slate-100 selection:bg-emerald-500 selection:text-white antialiased">
+    
+    <!-- Global Header/Navbar container -->
+    <header id="navbar-container" class="fixed top-0 left-0 right-0 z-50"></header>
+    
+    <!-- Main page wrapper -->
+    <main class="min-h-[75vh] pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto w-full page-load-anim">
+      <div class="space-y-6">
+        <!-- Title -->
+        <div>
+          <h1 class="text-3xl font-black text-white font-display">Explore Available Plots</h1>
+          <p class="text-xs text-slate-400 mt-1">Browse verified properties with complete deed history and survey records.</p>
+        </div>
+
+        <!-- Filter Controls Panel -->
+        <div class="glass-card p-5 rounded-2xl border-white/5 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <!-- Search Input -->
+          <div class="relative">
+            <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Search Keywords</label>
+            <div class="relative">
+              <input type="text" id="search-input" placeholder="Kandy, lake, residential..." class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500 transition pr-8">
+              <i data-lucide="search" class="absolute right-3 top-2.5 h-4 w-4 text-slate-500"></i>
+            </div>
+          </div>
+
+          <!-- District Filter -->
+          <div>
+            <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">District</label>
+            <select id="district-select" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white outline-none focus:border-emerald-500 transition">
+              <option value="All">All Districts</option>
+              <option value="Kurunegala">Kurunegala</option>
+              <option value="Kandy">Kandy</option>
+              <option value="Colombo">Colombo</option>
+            </select>
+          </div>
+
+          <!-- Status Filter -->
+          <div>
+            <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Listing Status</label>
+            <select id="status-select" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white outline-none focus:border-emerald-500 transition">
+              <option value="All">All Statuses</option>
+              <option value="Available" selected>Available</option>
+              <option value="Pending Offer">Pending Offer</option>
+              <option value="Under Contract">Under Contract</option>
+              <option value="Sold">Sold</option>
+            </select>
+          </div>
+
+          <!-- Reset Button -->
+          <div class="flex items-end">
+            <button id="clear-filters-btn" class="w-full h-10 border border-white/10 hover:bg-white/5 active:scale-95 text-slate-300 font-medium text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> Clear Filters
+            </button>
+          </div>
+        </div>
+
+        <!-- Split Layout: Listings grid & Visual Mini Map -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- Left Side: Listings Catalog (7 cols) -->
+          <div id="listings-grid-container" class="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Injected Cards -->
+          </div>
+
+          <!-- Right Side: Interactive Mock Map (5 cols) -->
+          <div class="lg:col-span-5 hidden lg:block sticky top-24">
+            <div class="glass-card rounded-3xl border-white/5 overflow-hidden">
+              <div class="p-4 border-b border-white/5 bg-slate-900/40 flex justify-between items-center">
+                <div>
+                  <h3 class="text-sm font-bold text-white font-display">Regional Interactive Plot-Map</h3>
+                  <p class="text-[10px] text-slate-400">Click pins to inspect properties geographically</p>
+                </div>
+                <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              </div>
+
+              <!-- Stylized Mock Map Canvas / Container -->
+              <div class="relative bg-slate-950/80 aspect-[4/5] p-6 flex flex-col justify-between">
+                <!-- Grid background representing surveyors sheet -->
+                <div class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
+                
+                <!-- Draw a mock Sri Lanka island silhouette in SVG background -->
+                <svg class="absolute inset-0 w-full h-full opacity-10 pointer-events-none p-8" viewBox="0 0 200 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M90 30C100 20 120 40 125 50C130 60 145 90 148 105C151 120 160 150 155 170C150 190 135 220 125 240C115 260 100 280 85 275C70 270 65 240 60 220C55 200 50 160 52 140C54 120 60 90 70 70C80 50 80 40 90 30Z" fill="#10b981" stroke="#10b981" stroke-width="2"/>
+                </svg>
+
+                <!-- Plotted Property Pins -->
+                <div id="map-pins-container" class="relative w-full h-full">
+                  <!-- Injected Pins -->
+                </div>
+                
+                <!-- Map Legend -->
+                <div class="relative z-10 glass-card p-3 rounded-xl border-white/10 text-[10px] space-y-1.5 max-w-[160px] self-end mt-auto">
+                  <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-400 inline-block"></span> Kandy Plots</div>
+                  <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-blue-400 inline-block"></span> Kurunegala Plots</div>
+                  <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-amber-500 inline-block"></span> Under Escrow</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Global Footer Container -->
+    <footer id="footer-container" class="bg-[#070b13] border-t border-white/5 py-12 px-6 mt-16"></footer>
+    
+    <!-- Scripts -->
+    <script src="js/store.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+      let selectedPropertyId = null;
+
+      function updateListings() {
+        const store = window.appStore;
+        const properties = store.getProperties();
+        
+        const searchQuery = document.getElementById('search-input').value.toLowerCase();
+        const districtFilter = document.getElementById('district-select').value;
+        const statusFilter = document.getElementById('status-select').value;
+
+        // Filtering
+        const filtered = properties.filter(p => {
+          // Exclude unverified listings, unless created by current user
+          if (p.status === 'Pending Verification' && p.ownerId !== store.getCurrentUserId()) {
+            return false;
+          }
+
+          const matchesSearch = p.title.toLowerCase().includes(searchQuery) || 
+                                p.location.toLowerCase().includes(searchQuery) ||
+                                p.description.toLowerCase().includes(searchQuery);
+                                
+          const matchesDistrict = districtFilter === 'All' || p.district === districtFilter;
+          
+          let matchesStatus = true;
+          if (statusFilter !== 'All') {
+            if (statusFilter === 'Under Contract') {
+              matchesStatus = ['Under Contract', 'Deposit Pending', 'Deposit Paid', 'Deed Transferred'].includes(p.status);
+            } else {
+              matchesStatus = p.status === statusFilter;
+            }
+          }
+          
+          return matchesSearch && matchesDistrict && matchesStatus;
+        });
+
+        // Render Cards Grid
+        const grid = document.getElementById('listings-grid-container');
+        if (grid) {
+          if (filtered.length === 0) {
+            grid.innerHTML = `
+              <div class="col-span-2 glass-card p-12 text-center rounded-2xl border-white/5 space-y-4">
+                <div class="h-12 w-12 bg-slate-900 border border-white/10 rounded-xl flex items-center justify-center text-slate-500 mx-auto">
+                  <i data-lucide="info" class="h-6 w-6"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-white font-display">No Plots Match Filters</h4>
+                  <p class="text-xs text-slate-400 mt-1">Try resetting the search terms or choosing a different district.</p>
+                </div>
+              </div>
+            `;
+          } else {
+            grid.innerHTML = filtered.map(p => {
+              const cardHtml = window.renderPropertyCardHtml(p);
+              if (p.id === selectedPropertyId) {
+                return cardHtml.replace('border-white/8', 'border-emerald-500 shadow-xl shadow-emerald-500/5 ring-1 ring-emerald-500');
+              }
+              return cardHtml;
+            }).join('');
+          }
+        }
+
+        // Render Map Pins
+        const pinsContainer = document.getElementById('map-pins-container');
+        if (pinsContainer) {
+          pinsContainer.innerHTML = filtered.map(p => {
+            let x = 50, y = 50;
+            let pinColor = "bg-emerald-500 ring-emerald-500/30";
+
+            if (p.district === 'Kurunegala') {
+              x = 35 + (p.id === 'prop_1' ? -4 : 2);
+              y = 42 + (p.id === 'prop_1' ? -2 : 4);
+              pinColor = "bg-blue-400 ring-blue-400/30";
+            } else if (p.district === 'Kandy') {
+              x = 55 + (p.id === 'prop_2' ? 2 : -5);
+              y = 52 + (p.id === 'prop_2' ? -3 : 5);
+              pinColor = "bg-emerald-400 ring-emerald-400/30";
+            } else {
+              x = 45 + (Math.sin(p.price) * 15);
+              y = 65 + (Math.cos(p.price) * 20);
+              pinColor = "bg-amber-400 ring-amber-400/30";
+            }
+
+            if (['Under Contract', 'Deposit Pending', 'Deposit Paid', 'Deed Transferred'].includes(p.status)) {
+              pinColor = "bg-amber-500 ring-amber-500/30";
+            } else if (p.status === 'Sold') {
+              pinColor = "bg-rose-500 ring-rose-500/30";
+            }
+
+            const isSelected = p.id === selectedPropertyId;
+            const sizeClass = isSelected ? 'h-5 w-5 ring-4 z-20 scale-125' : 'h-3.5 w-3.5 ring-2 z-10';
+
+            return `
+              <button 
+                data-prop-id="${p.id}"
+                class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${pinColor} ring cursor-pointer shadow-lg animate-pulse transition-all duration-300 map-pin-btn hover:scale-125 ${sizeClass}"
+                style="left: ${x}%; top: ${y}%;"
+                title="${p.title} (${(p.price / 1000000).toFixed(1)}M)"
+              >
+                <span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 bg-slate-900 text-[8px] text-white font-semibold py-0.5 px-1.5 rounded border border-white/10 whitespace-nowrap shadow-md opacity-0 hover:opacity-100 transition">
+                  ${p.title}
+                </span>
+              </button>
+            `;
+          }).join('');
+
+          // Bind map pin click handlers
+          document.querySelectorAll('.map-pin-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              const propId = this.getAttribute('data-prop-id');
+              selectedPropertyId = selectedPropertyId === propId ? null : propId;
+              updateListings();
+
+              if (selectedPropertyId) {
+                const cardTitle = properties.find(p => p.id === selectedPropertyId)?.title;
+                const matchingCard = Array.from(document.querySelectorAll('h3')).find(el => el.textContent.trim() === cardTitle);
+                if (matchingCard) {
+                  matchingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+              }
+            });
+          });
+        }
+
+        // Refresh icons
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        // Parse URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('district')) {
+          document.getElementById('district-select').value = urlParams.get('district');
+        }
+        if (urlParams.has('type')) {
+          const type = urlParams.get('type');
+          document.getElementById('search-input').value = type === 'All' ? '' : type;
+        }
+
+        // Initial render
+        updateListings();
+
+        // Listen to filters
+        document.getElementById('search-input').addEventListener('input', updateListings);
+        document.getElementById('district-select').addEventListener('change', updateListings);
+        document.getElementById('status-select').addEventListener('change', updateListings);
+
+        // Clear filters
+        document.getElementById('clear-filters-btn').addEventListener('click', function() {
+          document.getElementById('search-input').value = '';
+          document.getElementById('district-select').value = 'All';
+          document.getElementById('status-select').value = 'Available';
+          selectedPropertyId = null;
+          updateListings();
+        });
+      });
+    </script>
+  </body>
+</html>

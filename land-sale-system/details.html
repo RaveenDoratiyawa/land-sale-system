@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Title is dynamically updated, placeholder here -->
+    <title>Property Details | auraLands</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+              display: ['Outfit', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
+                400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
+                800: '#166534', 900: '#14532d',
+              }
+            }
+          }
+        }
+      }
+    </script>
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css" />
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="bg-[#0b0f19] text-slate-100 selection:bg-emerald-500 selection:text-white antialiased">
+    
+    <!-- Global Header/Navbar container -->
+    <header id="navbar-container" class="fixed top-0 left-0 right-0 z-50"></header>
+    
+    <!-- Main page wrapper -->
+    <main class="min-h-[75vh] pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto w-full page-load-anim">
+      <!-- Injected Container -->
+      <div id="details-root-container">
+        <!-- Will be dynamically written by script on load -->
+        <div class="flex items-center justify-center min-h-[50vh]">
+          <span class="text-slate-400 text-xs animate-pulse">Loading property registry records...</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Global Footer Container -->
+    <footer id="footer-container" class="bg-[#070b13] border-t border-white/5 py-12 px-6 mt-16"></footer>
+    
+    <!-- Scripts -->
+    <script src="js/store.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+      let is360Mode = false;
+      let virtualTourInterval = null;
+
+      function calculateMortgage(price, downPaymentPct, annualRate, termYears) {
+        const principal = price * (1 - downPaymentPct / 100);
+        const monthlyRate = (annualRate / 100) / 12;
+        const numPayments = termYears * 12;
+        
+        if (monthlyRate === 0) return principal / numPayments;
+        
+        return (principal * monthlyRate * Math.pow(1 + monthlyRate, numPayments)) / 
+               (Math.pow(1 + monthlyRate, numPayments) - 1);
+      }
+
+      function updateCalculator(price) {
+        const dpSlider = document.getElementById('downpayment-slider');
+        const rateSlider = document.getElementById('rate-slider');
+        const termSlider = document.getElementById('term-slider');
+        
+        if (!dpSlider || !rateSlider || !termSlider) return;
+
+        const dpPct = parseInt(dpSlider.value);
+        const rate = parseFloat(rateSlider.value);
+        const term = parseInt(termSlider.value);
+
+        const dpAmount = price * (dpPct / 100);
+        document.getElementById('downpayment-label').textContent = `LKR ${Math.round(dpAmount).toLocaleString()} (${dpPct}%)`;
+        document.getElementById('rate-label').textContent = `${rate}%`;
+        document.getElementById('term-label').textContent = `${term} Years`;
+
+        const monthly = calculateMortgage(price, dpPct, rate, term);
+        document.getElementById('calc-monthly-payment').textContent = `LKR ${Math.round(monthly).toLocaleString()}`;
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        const store = window.appStore;
+        const urlParams = new URLSearchParams(window.location.search);
+        const propertyId = urlParams.get('id');
+
+        const property = store.getPropertyById(propertyId);
+        const root = document.getElementById('details-root-container');
+
+        if (!property) {
+          root.innerHTML = `
+            <div class="flex flex-col items-center justify-center min-h-[50vh] text-center space-y-4">
+              <h2 class="text-2xl font-bold text-white font-display">Property Not Found</h2>
+              <p class="text-xs text-slate-400">The listing you are looking for has been removed or sold.</p>
+              <a href="listings.html" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 rounded-xl text-xs font-semibold transition">Back to Listings</a>
+            </div>
+          `;
+          return;
+        }
+
+        // Update document title
+        document.title = `${property.title} | auraLands Real Estate`;
+
+        const currentUser = store.getCurrentUser();
+        const userId = store.getCurrentUserId();
+        const priceInMillions = (property.price / 1000000).toFixed(1);
+        const formattedPrice = `LKR ${priceInMillions} Million`;
+
+        // Calculate Price per Perch
+        const sizeNumber = parseFloat(property.size);
+        const pricePerPerch = isNaN(sizeNumber) ? "N/A" : `LKR ${(property.price / sizeNumber).toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+
+        // Check if buyer has already made an offer
+        const activeTx = store.getTransactions().find(t => t.propertyId === property.id && t.buyerId === userId && t.status !== 'Rejected');
+        
+        let statusClass = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+        if (['Under Contract', 'Deposit Pending', 'Deposit Paid', 'Deed Transferred'].includes(property.status)) {
+          statusClass = "bg-amber-500/10 text-amber-400 border border-amber-500/20";
+        } else if (property.status === 'Sold') {
+          statusClass = "bg-rose-500/10 text-rose-400 border border-rose-500/20";
+        } else if (property.status === 'Pending Verification') {
+          statusClass = "bg-slate-500/10 text-slate-400 border border-slate-500/20";
+        }
+
+        const detailsHtml = `
+          <div class="space-y-8">
+            <!-- Breadcrumbs -->
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <a href="index.html" class="hover:text-emerald-400 transition">Home</a>
+              <i data-lucide="chevron-right" class="h-3 w-3"></i>
+              <a href="listings.html" class="hover:text-emerald-400 transition">Listings</a>
+              <i data-lucide="chevron-right" class="h-3 w-3"></i>
+              <span class="text-white font-medium">${property.title}</span>
+            </div>
+
+            <!-- Property Header -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/5">
+              <div>
+                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${statusClass} mb-3">
+                  ${property.status}
+                </span>
+                <h1 class="text-3xl font-black text-white font-display">${property.title}</h1>
+                <p class="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
+                  <i data-lucide="map-pin" class="h-4 w-4 text-emerald-500"></i> ${property.location}
+                </p>
+              </div>
+              <div class="text-left md:text-right">
+                <span class="block text-xs uppercase tracking-wider text-slate-500">Total Price Valuation</span>
+                <span class="text-3xl font-black text-emerald-400 font-display">${formattedPrice}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <!-- Left Side Content (8 cols) -->
+              <div class="lg:col-span-8 space-y-6">
+                
+                <!-- 360 Tour Frame -->
+                <div class="relative rounded-3xl overflow-hidden glass-card aspect-video max-h-[460px] group shadow-xl">
+                  <div id="media-viewport" class="w-full h-full overflow-hidden transition-all duration-300">
+                    <img id="property-details-img" src="${property.image}" alt="${property.title}" class="object-cover w-full h-full object-center transition-all duration-300">
+                  </div>
+
+                  <!-- 360 Overlay -->
+                  <div class="absolute bottom-6 left-6 right-6 flex items-center justify-between pointer-events-none">
+                    <button id="toggle-360-btn" class="pointer-events-auto px-4 py-2 bg-slate-950/85 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 border border-white/10 active:scale-95 shadow-2xl transition duration-300 cursor-pointer">
+                      <i data-lucide="compass" class="h-4 w-4"></i>
+                      <span id="tour-btn-text">Start Simulated 360° Tour</span>
+                    </button>
+                    <div id="tour-indicator" class="hidden text-[10px] text-emerald-400 font-semibold uppercase tracking-wider bg-slate-950/85 px-2.5 py-1 rounded-full border border-emerald-500/20 animate-pulse">
+                      Auto Panning Active
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Specs details -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-lg font-bold text-white font-display">Overview and Details</h3>
+                  <p class="text-sm text-slate-300 leading-relaxed font-sans">${property.description}</p>
+                  
+                  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-white/5">
+                    <div class="bg-slate-900/40 p-3.5 rounded-xl border border-white/5">
+                      <span class="block text-[10px] text-slate-500 font-bold uppercase">Land Area</span>
+                      <span class="text-sm font-extrabold text-white mt-1 block">${property.size}</span>
+                    </div>
+                    <div class="bg-slate-900/40 p-3.5 rounded-xl border border-white/5">
+                      <span class="block text-[10px] text-slate-500 font-bold uppercase">Perch Valuation</span>
+                      <span class="text-sm font-extrabold text-white mt-1 block">${pricePerPerch}</span>
+                    </div>
+                    <div class="bg-slate-900/40 p-3.5 rounded-xl border border-white/5">
+                      <span class="block text-[10px] text-slate-500 font-bold uppercase">Deed Reference</span>
+                      <span class="text-xs font-bold text-emerald-400 mt-1 block font-mono">${property.deedNumber}</span>
+                    </div>
+                    <div class="bg-slate-900/40 p-3.5 rounded-xl border border-white/5">
+                      <span class="block text-[10px] text-slate-500 font-bold uppercase">Soil Stability</span>
+                      <span class="text-xs font-bold text-white mt-1 block truncate">${property.soilType.split(' ')[0]}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div class="glass-card p-6 rounded-2xl border-white/5 space-y-3">
+                    <h4 class="text-sm font-bold text-white font-display flex items-center gap-1.5">
+                      <i data-lucide="info" class="text-emerald-400 h-4 w-4"></i> Soil & Geography Report
+                    </h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">${property.soilType}</p>
+                  </div>
+                  
+                  <div class="glass-card p-6 rounded-2xl border-white/5 space-y-3">
+                    <h4 class="text-sm font-bold text-white font-display flex items-center gap-1.5">
+                      <i data-lucide="plug" class="text-emerald-400 h-4 w-4"></i> Utilities Access
+                    </h4>
+                    <ul class="grid grid-cols-2 gap-2">
+                      ${property.utilities.map(u => `
+                        <li class="flex items-center gap-1.5 text-xs text-slate-300">
+                          <i data-lucide="check" class="text-emerald-400 h-3.5 w-3.5"></i> ${u}
+                        </li>
+                      `).join('')}
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Mortgage calculator -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-6">
+                  <div>
+                    <h3 class="text-lg font-bold text-white font-display flex items-center gap-2">
+                      <i data-lucide="calculator" class="text-emerald-400 h-5 w-5"></i> Mortgage Loan Calculator
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1">Estimate monthly banking payments with simulated Sri Lankan rates.</p>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="space-y-4">
+                      <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1">
+                          <span>Down Payment</span>
+                          <span id="downpayment-label">LKR 0 (30%)</span>
+                        </div>
+                        <input type="range" id="downpayment-slider" min="10" max="90" step="5" value="30" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                      </div>
+
+                      <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1">
+                          <span>Annual Interest Rate</span>
+                          <span id="rate-label">12%</span>
+                        </div>
+                        <input type="range" id="rate-slider" min="6" max="22" step="0.5" value="12" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                      </div>
+
+                      <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1">
+                          <span>Loan Term (Years)</span>
+                          <span id="term-label">15 Years</span>
+                        </div>
+                        <input type="range" id="term-slider" min="5" max="30" step="1" value="15" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                      </div>
+                    </div>
+
+                    <div class="bg-slate-900/60 p-6 rounded-2xl border border-white/5 text-center space-y-3">
+                      <span class="text-xs uppercase text-slate-500 font-bold tracking-wider">Estimated Monthly Payment</span>
+                      <span id="calc-monthly-payment" class="block text-3xl font-extrabold text-emerald-400 font-display">LKR 125,400</span>
+                      <p class="text-[10px] text-slate-500">Includes interest and principal. Calculated on simulated terms.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Side Context Panel (4 cols) -->
+              <div class="lg:col-span-4 sticky top-24">
+                <div class="glass-card p-6 rounded-3xl border-emerald-500/20 space-y-6">
+                  <div class="flex items-center gap-3">
+                    <img src="${currentUser.avatar}" class="h-10 w-10 rounded-full border border-emerald-500/30 bg-slate-900 p-0.5">
+                    <div>
+                      <h4 class="text-sm font-extrabold text-white font-display">${currentUser.name}</h4>
+                      <span class="inline-block text-[9px] uppercase tracking-wider text-emerald-400 font-bold font-mono">Demo View: ${currentUser.role.replace('_', ' ')}</span>
+                    </div>
+                  </div>
+
+                  <div class="h-px bg-white/5"></div>
+
+                  <!-- Dynamic Role View Actions -->
+                  <div id="role-actions-container">
+                    ${
+                      currentUser.role === 'buyer' ? 
+                      `
+                        <!-- BUYER FORM -->
+                        ${
+                          activeTx ? 
+                          `
+                            <div class="bg-emerald-500/5 p-4 rounded-xl border border-emerald-500/10 space-y-4">
+                              <div class="flex items-center gap-2">
+                                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                                <h5 class="text-xs font-bold text-white font-display">Active Escrow Order</h5>
+                              </div>
+                              <p class="text-[10px] text-slate-400 leading-normal">
+                                You have placed an offer of <strong>LKR ${(activeTx.offerAmount).toLocaleString()}</strong>. Status: <strong class="text-emerald-400">${activeTx.status}</strong>.
+                              </p>
+                              <a href="dashboard.html" class="w-full h-9 bg-emerald-500 hover:bg-emerald-600 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition duration-300">
+                                View Progress Tracker <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                              </a>
+                            </div>
+                          ` : 
+                          property.status === 'Available' ?
+                          `
+                            <div class="space-y-6">
+                              <form id="offer-form" class="space-y-3">
+                                <h5 class="text-xs font-bold text-white font-display uppercase tracking-wider">Make a Purchase Offer</h5>
+                                <div class="relative">
+                                  <input type="number" id="offer-amount" required value="${property.price}" min="${property.price * 0.8}" max="${property.price * 1.2}" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500 transition">
+                                  <span class="absolute right-3 top-3 text-xs text-slate-500 font-bold font-mono">LKR</span>
+                                </div>
+                                <button type="submit" class="w-full h-11 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10 transition-all cursor-pointer">
+                                  <i data-lucide="handshake" class="h-4 w-4"></i> Place Legal Offer
+                                </button>
+                              </form>
+
+                              <div class="h-px bg-white/5"></div>
+
+                              <form id="visit-form" class="space-y-3">
+                                <h5 class="text-xs font-bold text-white font-display uppercase tracking-wider">Schedule Site Visit</h5>
+                                <div class="grid grid-cols-2 gap-2">
+                                  <input type="date" id="visit-date" required class="bg-slate-900/60 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-500 transition">
+                                  <input type="time" id="visit-time" required class="bg-slate-900/60 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-500 transition">
+                                </div>
+                                <button type="submit" class="w-full h-9 border border-white/10 hover:bg-white/5 active:scale-95 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer">
+                                  <i data-lucide="calendar" class="h-3.5 w-3.5"></i> Schedule Appointment
+                                </button>
+                              </form>
+                            </div>
+                          ` :
+                          `
+                            <div class="p-4 bg-slate-900/60 border border-white/5 rounded-xl text-center space-y-2">
+                              <i data-lucide="lock" class="h-5 w-5 text-slate-500 mx-auto"></i>
+                              <h5 class="text-xs font-bold text-white">Market Locked</h5>
+                              <p class="text-[10px] text-slate-400">This property is under transaction contract and not accepting public buyer offers.</p>
+                            </div>
+                          `
+                        }
+                      ` : 
+                      currentUser.role === 'seller' ? 
+                      `
+                        <div class="space-y-4">
+                          <div class="p-4 bg-slate-900/40 border border-white/5 rounded-xl space-y-2">
+                            <span class="text-[10px] text-slate-400 font-bold block uppercase">Seller Actions</span>
+                            <p class="text-[10px] text-slate-400">You are listed as the owner. Review bids placed by buyers in the operational portal.</p>
+                          </div>
+                          <a href="dashboard.html" class="w-full h-10 bg-emerald-500 hover:bg-emerald-600 font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10 transition">
+                            Open Seller Bids Portal <i data-lucide="layout-dashboard" class="h-4 w-4"></i>
+                          </a>
+                        </div>
+                      ` : 
+                      currentUser.role === 'agent' ?
+                      `
+                        <div class="space-y-4">
+                          ${
+                            property.status === 'Pending Verification' ? 
+                            `
+                              <div class="p-4 bg-amber-500/5 border border-amber-500/20 rounded-xl space-y-2">
+                                <h5 class="text-xs font-bold text-amber-400">Verify Deed & Approve Listing</h5>
+                                <p class="text-[10px] text-slate-400">As the assigned agent, verify that the deed number matches surveyor books, then click approve to list publicly.</p>
+                              </div>
+                              <button id="agent-approve-btn" class="w-full h-11 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer">
+                                <i data-lucide="check-square" class="h-4 w-4"></i> Approve & Publish Plot
+                              </button>
+                            ` :
+                            `
+                              <div class="p-4 bg-slate-900/60 border border-white/5 rounded-xl text-center space-y-2">
+                                <i data-lucide="shield-check" class="h-5 w-5 text-emerald-400 mx-auto"></i>
+                                <h5 class="text-xs font-bold text-white">Listing Active</h5>
+                                <p class="text-[10px] text-slate-400">Deed documents have been approved. You are coordinating site visits and offers for this property.</p>
+                              </div>
+                              <a href="dashboard.html" class="w-full h-10 border border-white/10 hover:bg-white/5 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition">
+                                Open Agent Lead Console <i data-lucide="calendar" class="h-4 w-4"></i>
+                              </a>
+                            `
+                          }
+                        </div>
+                      ` : 
+                      `
+                        <div class="p-4 bg-slate-900/60 border border-white/5 rounded-xl space-y-2 text-center">
+                          <i data-lucide="info" class="h-5 w-5 text-slate-400 mx-auto"></i>
+                          <h5 class="text-xs font-bold text-white font-display">System Overview</h5>
+                          <p class="text-[10px] text-slate-400">This page displays details to public visitors. Manage escrow finances or legal flags on the main panel.</p>
+                          <a href="dashboard.html" class="w-full h-9 mt-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
+                            Open Manager Console
+                          </a>
+                        </div>
+                      `
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        root.innerHTML = detailsHtml;
+        
+        // Re-run icons on injected content
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+
+        // Initialize Calculator Sliders & labels
+        const dpSlider = document.getElementById('downpayment-slider');
+        const rateSlider = document.getElementById('rate-slider');
+        const termSlider = document.getElementById('term-slider');
+
+        if (dpSlider) dpSlider.addEventListener('input', () => updateCalculator(property.price));
+        if (rateSlider) rateSlider.addEventListener('input', () => updateCalculator(property.price));
+        if (termSlider) termSlider.addEventListener('input', () => updateCalculator(property.price));
+
+        updateCalculator(property.price);
+
+        // Virtual 360 Tour Panning
+        const toggle360Btn = document.getElementById('toggle-360-btn');
+        const mediaViewport = document.getElementById('media-viewport');
+        const propertyImg = document.getElementById('property-details-img');
+        const tourIndicator = document.getElementById('tour-indicator');
+        const tourBtnText = document.getElementById('tour-btn-text');
+
+        if (toggle360Btn && mediaViewport && propertyImg) {
+          toggle360Btn.addEventListener('click', function() {
+            is360Mode = !is360Mode;
+            
+            if (is360Mode) {
+              propertyImg.className = "object-cover h-full w-[170%] max-w-[200%] transition-transform duration-[12000ms] ease-in-out transform-gpu translate-x-0";
+              tourIndicator.classList.remove('hidden');
+              tourBtnText.textContent = "Exit 360 View";
+              
+              let pos = 0;
+              const pan = () => {
+                if (!is360Mode) return;
+                if (pos === 0 || pos === 2) {
+                  propertyImg.style.transform = "translateX(-35%)";
+                  pos = 1;
+                } else {
+                  propertyImg.style.transform = "translateX(0%)";
+                  pos = 2;
+                }
+              };
+              setTimeout(pan, 100);
+              virtualTourInterval = setInterval(pan, 12000);
+            } else {
+              clearInterval(virtualTourInterval);
+              propertyImg.style.transform = "translateX(0%)";
+              propertyImg.className = "object-cover w-full h-full object-center transition-all duration-300";
+              tourIndicator.classList.add('hidden');
+              tourBtnText.textContent = "Start Simulated 360° Tour";
+            }
+          });
+        }
+
+        // Buyer Make Offer Form submit
+        const offerForm = document.getElementById('offer-form');
+        if (offerForm) {
+          offerForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const offerAmount = document.getElementById('offer-amount').value;
+            const success = store.placeOffer(property.id, userId, offerAmount);
+            if (success) {
+              alert("Offer submitted successfully! The seller has been notified. Redirecting you to your Dashboard tracker...");
+              window.location.href = 'dashboard.html';
+            } else {
+              alert("Offer submission failed. Please verify credentials.");
+            }
+          });
+        }
+
+        // Buyer Visit Booking form submit
+        const visitForm = document.getElementById('visit-form');
+        if (visitForm) {
+          visitForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const date = document.getElementById('visit-date').value;
+            const time = document.getElementById('visit-time').value;
+            const success = store.scheduleVisit(property.id, userId, date, time);
+            if (success) {
+              alert(`Your site visit appointment has been scheduled for ${date} at ${time}. The agent is notified.`);
+              visitForm.reset();
+            }
+          });
+        }
+
+        // Agent Clear Deeds approval submit
+        const agentApproveBtn = document.getElementById('agent-approve-btn');
+        if (agentApproveBtn) {
+          agentApproveBtn.addEventListener('click', function() {
+            const success = store.verifyDeedAndDocuments(property.id);
+            if (success) {
+              alert("Document deed verification cleared successfully! This plot is now visible in the public catalog.");
+              window.location.href = 'listings.html';
+            }
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

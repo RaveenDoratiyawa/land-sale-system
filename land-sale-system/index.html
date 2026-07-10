@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- SEO Meta Tags -->
+    <title>AuraLands | Premium Sri Lankan Land Plots & Escrow Platform</title>
+    <meta name="description" content="Discover premium lands, commercial plots, and agricultural estates in Sri Lanka. auraLands offers secure transactions verified by agents and payment escrow managers." />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+              display: ['Outfit', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
+                400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
+                800: '#166534', 900: '#14532d',
+              }
+            }
+          }
+        }
+      }
+    </script>
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css" />
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="bg-[#0b0f19] text-slate-100 selection:bg-emerald-500 selection:text-white antialiased">
+    
+    <!-- Global Header/Navbar container -->
+    <header id="navbar-container" class="fixed top-0 left-0 right-0 z-50"></header>
+    
+    <!-- Main page wrapper -->
+    <main class="min-h-[75vh] pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto w-full page-load-anim">
+      <!-- Hero Section -->
+      <section class="relative rounded-3xl overflow-hidden mb-16 shadow-2xl">
+        <div class="absolute inset-0 z-0">
+          <img src="assets/hero_bg.png" alt="Sri Lankan Landscape" class="object-cover w-full h-full object-center brightness-[0.45]">
+          <div class="absolute inset-0 bg-gradient-to-r from-[#0b0f19] via-[#0b0f19]/75 to-transparent"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-[#0b0f19] via-transparent to-transparent"></div>
+        </div>
+
+        <div class="relative z-10 px-8 py-16 md:py-24 md:px-16 max-w-2xl space-y-6">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold rounded-full">
+            <i data-lucide="shield-check" class="h-3.5 w-3.5"></i> 100% Verified Deeds & Escrow
+          </span>
+          <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight font-display">
+            Own Your Future,<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">Plot by Plot.</span>
+          </h1>
+          <p class="text-slate-300 text-sm md:text-base leading-relaxed">
+            Sri Lanka's premier decentralized portal connecting Buyers, Sellers, Agents, and Payment Escrow Managers. Fast, seamless transfers with legal compliance.
+          </p>
+
+          <!-- Quick Search -->
+          <div class="glass-card p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-stretch md:items-center max-w-xl">
+            <div class="flex-1 flex flex-col gap-1">
+              <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">District</span>
+              <select id="hero-district" class="bg-transparent text-sm text-white font-semibold outline-none cursor-pointer border-none focus:ring-0 p-0">
+                <option value="All">All Districts</option>
+                <option value="Kurunegala">Kurunegala</option>
+                <option value="Kandy">Kandy</option>
+              </select>
+            </div>
+            <div class="h-px md:h-8 w-full md:w-px bg-white/10"></div>
+            <div class="flex-1 flex flex-col gap-1">
+              <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Property Type</span>
+              <select id="hero-type" class="bg-transparent text-sm text-white font-semibold outline-none cursor-pointer border-none focus:ring-0 p-0">
+                <option value="All">All Types</option>
+                <option value="Residential">Residential</option>
+                <option value="Commercial">Commercial</option>
+                <option value="Agricultural">Agricultural</option>
+              </select>
+            </div>
+            <button id="hero-search-btn" class="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer">
+              <i data-lucide="search" class="h-4 w-4"></i> Search
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Platform Metrics -->
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-16">
+        <div class="glass-card p-6 rounded-2xl border-white/5 text-center flex flex-col items-center justify-center">
+          <div class="h-10 w-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-400 mb-3"><i data-lucide="landmark" class="h-5 w-5"></i></div>
+          <span class="block text-2xl font-black text-white font-display">LKR 42.5M</span>
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 mt-1">Escrow Funds Handled</span>
+        </div>
+        <div class="glass-card p-6 rounded-2xl border-white/5 text-center flex flex-col items-center justify-center">
+          <div class="h-10 w-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-400 mb-3"><i data-lucide="shield" class="h-5 w-5"></i></div>
+          <span class="block text-2xl font-black text-white font-display">100%</span>
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 mt-1">Clear Land Titles</span>
+        </div>
+        <div class="glass-card p-6 rounded-2xl border-white/5 text-center flex flex-col items-center justify-center">
+          <div class="h-10 w-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-400 mb-3"><i data-lucide="users" class="h-5 w-5"></i></div>
+          <span class="block text-2xl font-black text-white font-display">5 Roles</span>
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 mt-1">Interlinked System</span>
+        </div>
+        <div class="glass-card p-6 rounded-2xl border-white/5 text-center flex flex-col items-center justify-center">
+          <div class="h-10 w-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-400 mb-3"><i data-lucide="clock" class="h-5 w-5"></i></div>
+          <span class="block text-2xl font-black text-white font-display">14 Days</span>
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 mt-1">Avg Settlement Time</span>
+        </div>
+      </section>
+
+      <!-- Featured Opportunities -->
+      <section class="mb-16">
+        <div class="flex items-center justify-between mb-8">
+          <div>
+            <h2 class="text-2xl font-bold text-white font-display">Featured Opportunities</h2>
+            <p class="text-xs text-slate-400 mt-1">Hand-picked land plots with ready-to-verify survey plans.</p>
+          </div>
+          <a href="listings.html" class="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">
+            View All Listings <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+          </a>
+        </div>
+
+        <div id="featured-listings-container" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Dynamically Injected Listing Cards -->
+        </div>
+      </section>
+
+      <!-- Lifecycle flowchart -->
+      <section class="glass-card p-8 md:p-12 rounded-3xl mb-16 border-white/5 relative overflow-hidden">
+        <div class="absolute right-0 top-0 w-1/3 h-full opacity-10 pointer-events-none bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        
+        <div class="max-w-xl mb-12">
+          <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Step-by-step Trust</span>
+          <h2 class="text-3xl font-extrabold text-white mt-2 font-display">The Secure Escrow Lifecycle</h2>
+          <p class="text-slate-400 text-xs mt-2 leading-relaxed">
+            Here is how our 5-stakeholder system coordinates land purchases safely from verification to final transfer.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 relative z-10">
+          <div class="space-y-3">
+            <div class="h-10 w-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-400 border border-emerald-500/10">1</div>
+            <h4 class="text-sm font-bold text-white font-display">Verification</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Seller lists land. The assigned <strong>Agent</strong> and <strong>Admin</strong> review deed records and release the listing to the market.
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="h-10 w-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-400 border border-emerald-500/10">2</div>
+            <h4 class="text-sm font-bold text-white font-display">Offer Accepted</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              <strong>Buyer</strong> places an offer. The <strong>Seller</strong> receives notifications and accepts the valuation pricing.
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="h-10 w-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-400 border border-emerald-500/10">3</div>
+            <h4 class="text-sm font-bold text-white font-display">Deposit Escrow</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Buyer submits a security deposit. The <strong>Payment Manager</strong> locks funds in escrow, securing the land contract.
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="h-10 w-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-400 border border-emerald-500/10">4</div>
+            <h4 class="text-sm font-bold text-white font-display">Settlement</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Full funds are released, the deed is officially transferred, and the <strong>Agent</strong> receives commissions.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Switcher banner -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="glass-card p-8 rounded-3xl border-white/5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-xl font-bold text-white font-display mb-3 flex items-center gap-2">
+              <i data-lucide="key" class="text-emerald-400 h-5 w-5"></i> Simulating Stakeholder Roles
+            </h3>
+            <p class="text-xs text-slate-400 leading-relaxed mb-6">
+              Our interactive system lets you step into the shoes of any participant. Toggle the **Demo Persona** dropdown in the header to switch dashboards dynamically. Watch offers, visits, and escrow approvals flow between roles in real-time.
+            </p>
+          </div>
+          <div>
+            <a href="dashboard.html" class="inline-flex items-center gap-2 px-5 py-3 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-lg shadow-emerald-500/15 transition-all">
+              Enter Dashboard <i data-lucide="layout-dashboard" class="h-4 w-4"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="glass-card p-8 rounded-3xl border-white/5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-xl font-bold text-white font-display mb-3 flex items-center gap-2">
+              <i data-lucide="plus-circle" class="text-emerald-400 h-5 w-5"></i> Want to list property?
+            </h3>
+            <p class="text-xs text-slate-400 leading-relaxed mb-6">
+              Are you a landowner or real estate builder? Switch to the **Seller** persona and add new plots, upload documents, and track incoming buyer bids in a fully designed web console.
+            </p>
+          </div>
+          <div>
+            <button id="cta-list-land-btn" class="inline-flex items-center gap-2 px-5 py-3 bg-slate-800 hover:bg-slate-700 text-white border border-white/10 active:scale-95 font-semibold text-xs rounded-xl transition-all cursor-pointer">
+              Create Listing <i data-lucide="plus" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Global Footer Container -->
+    <footer id="footer-container" class="bg-[#070b13] border-t border-white/5 py-12 px-6 mt-16"></footer>
+    
+    <!-- Scripts -->
+    <script src="js/store.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+      // Load Featured Listings
+      document.addEventListener('DOMContentLoaded', function() {
+        const store = window.appStore;
+        // Fetch properties in 'Available' state
+        const availableProps = store.getProperties().filter(p => p.status === 'Available').slice(0, 3);
+        const container = document.getElementById('featured-listings-container');
+        
+        if (container && availableProps.length > 0) {
+          container.innerHTML = availableProps.map(p => window.renderPropertyCardHtml(p)).join('');
+          
+          // Recreate lucide icons for the newly injected HTML cards
+          if (window.lucide) {
+            window.lucide.createIcons();
+          }
+        }
+
+        // Hero search action
+        const searchBtn = document.getElementById('hero-search-btn');
+        if (searchBtn) {
+          searchBtn.addEventListener('click', function() {
+            const district = document.getElementById('hero-district').value;
+            const type = document.getElementById('hero-type').value;
+            window.location.href = `listings.html?district=${district}&type=${type}`;
+          });
+        }
+
+        // CTA switch to seller
+        const ctaBtn = document.getElementById('cta-list-land-btn');
+        if (ctaBtn) {
+          ctaBtn.addEventListener('click', function() {
+            store.setCurrentUser('seller_1');
+            window.location.href = 'dashboard.html';
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

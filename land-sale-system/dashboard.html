@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- SEO Meta Tags -->
+    <title>Operational Dashboard | auraLands Escrow Platform</title>
+    <meta name="description" content="Simulate transactions, manage listings, clear deeds, and approve escrow payments." />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+              display: ['Outfit', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
+                400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
+                800: '#166534', 900: '#14532d',
+              }
+            }
+          }
+        }
+      }
+    </script>
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css" />
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="bg-[#0b0f19] text-slate-100 selection:bg-emerald-500 selection:text-white antialiased">
+    
+    <!-- Global Header/Navbar container -->
+    <header id="navbar-container" class="fixed top-0 left-0 right-0 z-50"></header>
+    
+    <!-- Main page wrapper -->
+    <main class="min-h-[75vh] pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto w-full page-load-anim">
+      <div class="space-y-8">
+        <!-- Dashboard Title -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/5">
+          <div>
+            <span id="portal-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider rounded border border-emerald-500/20 mb-2">
+              Loading Portal...
+            </span>
+            <h1 class="text-3xl font-black text-white font-display">Operational Console</h1>
+            <p id="portal-desc" class="text-xs text-slate-400 mt-1">Simulating stakeholder operational flows.</p>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-900/60 border border-white/10 rounded-xl px-4 py-2 text-xs">
+            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-slate-400 font-medium">Simulation Database Synced</span>
+          </div>
+        </div>
+
+        <!-- Injected Dashboard Portal View -->
+        <div id="dashboard-content-area">
+          <div class="flex items-center justify-center min-h-[40vh]">
+            <span class="text-slate-400 text-xs animate-pulse">Loading dashboard elements...</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Global Footer Container -->
+    <footer id="footer-container" class="bg-[#070b13] border-t border-white/5 py-12 px-6 mt-16"></footer>
+    
+    <!-- Scripts -->
+    <script src="js/store.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+      function refreshView() {
+        window.location.reload();
+      }
+
+      function loadDashboard() {
+        const store = window.appStore;
+        const currentUser = store.getCurrentUser();
+        const userId = store.getCurrentUserId();
+        const properties = store.getProperties();
+        const txs = store.getTransactions();
+
+        // Update titles/badges
+        document.getElementById('portal-badge').textContent = `${currentUser.role.replace('_', ' ')} Portal`;
+        document.getElementById('portal-desc').innerHTML = `Hello, <strong>${currentUser.name}</strong>. Managing your real estate portfolio assets.`;
+
+        const contentArea = document.getElementById('dashboard-content-area');
+        
+        let html = '';
+
+        if (currentUser.role === 'buyer') {
+          // BUYER DASHBOARD VIEW
+          const myOffers = txs.filter(t => t.buyerId === userId);
+          const myVisits = properties.flatMap(p => 
+            (p.visits || [])
+              .filter(v => v.buyerId === userId)
+              .map(v => ({ ...v, propertyTitle: p.title, propertyId: p.id }))
+          );
+
+          html = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div class="lg:col-span-2 space-y-8">
+                <!-- Escrow Progress Timeline -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-6">
+                  <h3 class="text-base font-bold text-white font-display flex items-center gap-2">
+                    <i data-lucide="compass" class="text-emerald-400 h-5 w-5"></i> Escrow Settlement Progress
+                  </h3>
+
+                  ${
+                    myOffers.length === 0 || !myOffers.some(t => ['Offered', 'Deposit Pending', 'Deposit Paid', 'Deed Transferred'].includes(t.status)) ?
+                    `<p class="text-xs text-slate-500">You don't have any active real estate purchases under escrow contracts. Explore properties and place a bid to begin.</p>` :
+                    myOffers.filter(t => ['Offered', 'Deposit Pending', 'Deposit Paid', 'Deed Transferred'].includes(t.status)).map(tx => {
+                      const step = tx.step;
+                      return `
+                        <div class="bg-slate-900/40 p-5 rounded-xl border border-white/5 space-y-4">
+                          <div class="flex justify-between items-center text-xs">
+                            <div>
+                              <strong class="text-white">${tx.propertyName}</strong>
+                              <span class="text-slate-400 block text-[10px] mt-0.5">Order ID: #${tx.id} • Bid: LKR ${(tx.offerAmount/1000000).toFixed(1)}M</span>
+                            </div>
+                            <span class="px-2 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-bold rounded-full uppercase">${tx.status}</span>
+                          </div>
+
+                          <!-- Timeline Tracker nodes -->
+                          <div class="grid grid-cols-5 text-center items-center relative pt-4">
+                            <div class="absolute top-[34px] left-[10%] right-[10%] h-[3px] bg-slate-800 -z-10"></div>
+                            <div class="absolute top-[34px] left-[10%] h-[3px] bg-emerald-500 -z-10 transition-all duration-500" style="width: ${(step - 1) * 25}%;"></div>
+                            
+                            <div class="flex flex-col items-center">
+                              <div class="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${step >= 1 ? 'bg-emerald-500 text-white shadow-lg' : 'bg-slate-900 text-slate-400'}">1</div>
+                              <span class="text-[9px] text-slate-400 mt-2 font-bold uppercase">Offered</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                              <div class="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${step >= 2 ? 'bg-emerald-500 text-white shadow-lg' : 'bg-slate-900 text-slate-400'}">2</div>
+                              <span class="text-[9px] text-slate-400 mt-2 font-bold uppercase">Dep Pending</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                              <div class="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${step >= 3 ? 'bg-emerald-500 text-white shadow-lg' : 'bg-slate-900 text-slate-400'}">3</div>
+                              <span class="text-[9px] text-slate-400 mt-2 font-bold uppercase">Dep Paid</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                              <div class="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${step >= 4 ? 'bg-emerald-500 text-white shadow-lg' : 'bg-slate-900 text-slate-400'}">4</div>
+                              <span class="text-[9px] text-slate-400 mt-2 font-bold uppercase">Escrow Release</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                              <div class="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${step >= 5 ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-slate-400'}">5</div>
+                              <span class="text-[9px] text-slate-400 mt-2 font-bold uppercase">Done</span>
+                            </div>
+                          </div>
+
+                          <div class="mt-4 pt-3 border-t border-white/5 text-[11px] text-slate-400 leading-normal flex items-start gap-2">
+                            <i data-lucide="info" class="h-4 w-4 text-emerald-400 shrink-0"></i>
+                            <div>
+                              ${
+                                step === 1 ? "The Seller is reviewing your offer. Once accepted, the purchase enters escrow deposit stage." :
+                                step === 2 ? "The Seller accepted your offer! To secure the land contract, please switch to the **Payment Manager** persona in the navbar and approve your 10% safety deposit." :
+                                step === 3 ? "Escrow deposit secured! The assigned **Agent** (Kavinda) is preparing the final agreement papers for contract signing." :
+                                step === 4 ? "Agreement signed! Switch to the **Payment Manager** persona to release the final settlement from escrow to transfer land ownership." :
+                                "Congratulations! Deed transfer complete. The land is legally yours!"
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')
+                  }
+                </div>
+
+                <!-- Bids Ledger -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display">Bids Ledger</h3>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-300">
+                      <thead>
+                        <tr class="text-slate-500 border-b border-white/5 uppercase tracking-wider text-[10px] font-bold">
+                          <th class="pb-3">Property</th>
+                          <th class="pb-3">Bid Amount</th>
+                          <th class="pb-3">Date</th>
+                          <th class="pb-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-white/5">
+                        ${
+                          myOffers.length === 0 ? 
+                          `<tr><td colspan="4" class="py-4 text-slate-500 text-center">No bids placed yet</td></tr>` :
+                          myOffers.map(o => `
+                            <tr>
+                              <td class="py-3 font-semibold text-white"><a href="details.html?id=${o.propertyId}" class="hover:text-emerald-400 transition">${o.propertyName}</a></td>
+                              <td class="py-3 font-bold text-slate-300">LKR ${(o.offerAmount).toLocaleString()}</td>
+                              <td class="py-3 text-slate-400">${new Date(o.timestamp).toLocaleDateString()}</td>
+                              <td class="py-3"><span class="px-2 py-0.5 rounded-full text-[9px] font-semibold ${o.status === 'Completed' || o.status === 'Deposit Paid' || o.status === 'Deed Transferred' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : o.status === 'Rejected' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'}">${o.status}</span></td>
+                            </tr>
+                          `).join('')
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Side: site visits & balances -->
+              <div class="space-y-8">
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display">Appointments</h3>
+                  <div class="space-y-3">
+                    ${
+                      myVisits.length === 0 ? 
+                      `<p class="text-xs text-slate-500">No site visits scheduled yet.</p>` :
+                      myVisits.map(v => `
+                        <div class="bg-slate-900/40 p-3 rounded-xl border border-white/5 flex items-center justify-between text-xs">
+                          <div>
+                            <strong class="text-white block truncate max-w-[150px]">${v.propertyTitle}</strong>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">${v.date} @ ${v.time}</span>
+                          </div>
+                          <span class="text-[9px] font-bold px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded">${v.status}</span>
+                        </div>
+                      `).join('')
+                    }
+                  </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4 bg-gradient-to-br from-emerald-950/15 via-[#0b0f19] to-[#0b0f19]">
+                  <span class="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">Account Balance</span>
+                  <span class="text-3xl font-black text-white font-display block">LKR 35.0M</span>
+                  <p class="text-[10px] text-slate-400 leading-relaxed">Simulated Buyer credit facility. When offers are placed and transactions completed, escrow payments are deducted from this limit.</p>
+                </div>
+              </div>
+            </div>
+          `;
+        } 
+        
+        else if (currentUser.role === 'seller') {
+          // SELLER DASHBOARD VIEW
+          const myProperties = properties.filter(p => p.ownerId === userId);
+          const bidsReceived = txs.filter(t => t.sellerId === userId && t.status === 'Offered');
+
+          html = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div class="lg:col-span-2 space-y-8">
+                <!-- Incoming Bids -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display flex items-center gap-2">
+                    <i data-lucide="handshake" class="text-emerald-400 h-5 w-5"></i> Incoming Purchase Bids
+                  </h3>
+
+                  <div class="space-y-4">
+                    ${
+                      bidsReceived.length === 0 ?
+                      `<p class="text-xs text-slate-500">No pending bids received on your properties.</p>` :
+                      bidsReceived.map(bid => {
+                        const property = properties.find(p => p.id === bid.propertyId);
+                        const offerOnProp = property?.offers?.find(o => o.buyerId === bid.buyerId && o.status === 'Pending');
+                        
+                        return `
+                          <div class="bg-slate-900/40 p-5 rounded-xl border border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div>
+                              <strong class="text-white text-sm">${bid.propertyName}</strong>
+                              <div class="text-[10px] text-slate-400 mt-1 space-x-2">
+                                <span>Buyer: <strong>${bid.buyerName}</strong></span>
+                                <span>•</span>
+                                <span>Bid Price: <strong class="text-emerald-400">LKR ${(bid.offerAmount).toLocaleString()}</strong></span>
+                              </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                              <button 
+                                data-action="accept" 
+                                data-prop-id="${bid.propertyId}" 
+                                data-offer-id="${offerOnProp?.id || ''}" 
+                                class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-bold rounded-xl transition cursor-pointer seller-offer-action-btn"
+                              >
+                                Accept Offer
+                              </button>
+                              <button 
+                                data-action="reject" 
+                                data-prop-id="${bid.propertyId}" 
+                                data-offer-id="${offerOnProp?.id || ''}" 
+                                class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl border border-white/10 active:scale-95 transition cursor-pointer seller-offer-action-btn"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')
+                    }
+                  </div>
+                </div>
+
+                <!-- My Listings -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display">My Land Listings</h3>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${
+                      myProperties.length === 0 ?
+                      `<div class="col-span-2 p-6 text-center text-xs text-slate-500">You haven't listed any property yet. Fill out the form on the right to list one.</div>` :
+                      myProperties.map(p => `
+                        <div class="bg-slate-900/40 border border-white/5 rounded-xl p-4 flex gap-4">
+                          <img src="${p.image}" class="h-16 w-16 rounded-lg object-cover bg-slate-950 shrink-0">
+                          <div class="space-y-1 truncate">
+                            <h4 class="text-xs font-bold text-white truncate"><a href="details.html?id=${p.id}" class="hover:underline">${p.title}</a></h4>
+                            <div class="text-[10px] text-slate-400">${p.size} • ${p.district}</div>
+                            <div class="text-xs font-black text-emerald-400">LKR ${(p.price/1000000).toFixed(1)}M</div>
+                            <span class="inline-block text-[8px] font-bold uppercase px-1.5 py-0.5 rounded ${p.status === 'Available' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}">${p.status}</span>
+                          </div>
+                        </div>
+                      `).join('')
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Post New Property listing Form -->
+              <div class="space-y-8">
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display flex items-center gap-1.5">
+                    <i data-lucide="plus-circle" class="text-emerald-400 h-5 w-5"></i> Publish New Land Plot
+                  </h3>
+                  
+                  <form id="new-listing-form" class="space-y-3.5">
+                    <div>
+                      <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Listing Title</label>
+                      <input type="text" id="listing-title" required placeholder="Lakeview Oasis Estate" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-500 transition">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">District</label>
+                        <select id="listing-district" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-2 py-2 text-xs text-white outline-none focus:border-emerald-500 transition">
+                          <option value="Colombo">Colombo</option>
+                          <option value="Kandy">Kandy</option>
+                          <option value="Kurunegala">Kurunegala</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Specific Location</label>
+                        <input type="text" id="listing-location" required placeholder="Pilimathalawa, Kandy" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-500 transition">
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Price (LKR)</label>
+                        <input type="number" id="listing-price" required placeholder="12000000" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-500 transition">
+                      </div>
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Land Size</label>
+                        <input type="text" id="listing-size" required placeholder="10.5 Perches" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-500 transition">
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Deed Registration ID</label>
+                        <input type="text" id="listing-deed" required placeholder="LK-KDY-2026-X" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white font-mono outline-none focus:border-emerald-500 transition">
+                      </div>
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Soil Properties</label>
+                        <input type="text" id="listing-soil" placeholder="Clayey Soil (solid load)" class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-500 transition">
+                      </div>
+                    </div>
+
+                    <div>
+                      <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Overview Description</label>
+                      <textarea id="listing-description" rows="3" required placeholder="Describe access road width, neighborhood, proximity to core junctions..." class="w-full bg-slate-900/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-500 transition"></textarea>
+                    </div>
+
+                    <div>
+                      <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Utilities Available</label>
+                      <div class="grid grid-cols-2 gap-1.5 text-[10px] text-slate-300">
+                        <label class="flex items-center gap-1.5"><input type="checkbox" name="utilities" value="Water Tap Line" checked> Water Tap Line</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" name="utilities" value="Electricity" checked> Electricity</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" name="utilities" value="Tar Access Road"> Access Road</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" name="utilities" value="Drainage Systems"> Drainage Systems</label>
+                      </div>
+                    </div>
+
+                    <button type="submit" class="w-full h-10 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/10 transition cursor-pointer">
+                      <i data-lucide="plus" class="h-4 w-4"></i> Submit to Verification
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          `;
+        } 
+        
+        else if (currentUser.role === 'agent') {
+          // AGENT DASHBOARD VIEW
+          const pendingVerifications = properties.filter(p => p.status === 'Pending Verification');
+          const agentVisits = properties.flatMap(p => 
+            (p.visits || [])
+              .filter(v => v.status === 'Scheduled')
+              .map(v => ({ ...v, propertyTitle: p.title, propertyId: p.id }))
+          );
+
+          const ledger = store.getCurrentUser();
+
+          html = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div class="lg:col-span-2 space-y-8">
+                <!-- Pending Deed Verifications -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display flex items-center gap-2">
+                    <i data-lucide="folder-check" class="text-emerald-400 h-5 w-5"></i> Pending Listing Verifications
+                  </h3>
+
+                  <div class="space-y-4">
+                    ${
+                      pendingVerifications.length === 0 ?
+                      `<p class="text-xs text-slate-500">No properties awaiting document verification. Good job!</p>` :
+                      pendingVerifications.map(p => `
+                        <div class="bg-slate-900/40 p-4 rounded-xl border border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                          <div>
+                            <strong class="text-white text-sm block">${p.title}</strong>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">Deed: <strong class="font-mono text-emerald-400">${p.deedNumber}</strong> • Owner: Roshan Silva</span>
+                            <p class="text-[11px] text-slate-400 mt-1 line-clamp-1">${p.description}</p>
+                          </div>
+                          <button 
+                            data-prop-id="${p.id}" 
+                            class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-bold rounded-xl shadow-lg transition cursor-pointer agent-approve-btn shrink-0"
+                          >
+                            Verify & Approve
+                          </button>
+                        </div>
+                      `).join('')
+                    }
+                  </div>
+                </div>
+
+                <!-- Client Site Visits -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display">Client Appointments Coordinator</h3>
+                  <div class="space-y-3">
+                    ${
+                      agentVisits.length === 0 ?
+                      `<p class="text-xs text-slate-500">No client site visits scheduled currently.</p>` :
+                      agentVisits.map(v => `
+                        <div class="bg-slate-900/40 p-4 rounded-xl border border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                          <div>
+                            <strong class="text-white block text-sm">${v.propertyTitle}</strong>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">Client: <strong>${v.buyerName}</strong> • Appointment: <strong>${v.date} @ ${v.time}</strong></span>
+                          </div>
+                          <button 
+                            data-prop-id="${v.propertyId}" 
+                            data-visit-id="${v.id}" 
+                            class="px-3.5 py-1.5 border border-emerald-500/20 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white text-xs font-semibold rounded-xl active:scale-95 transition cursor-pointer agent-complete-visit-btn shrink-0"
+                          >
+                            Mark Completed
+                          </button>
+                        </div>
+                      `).join('')
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Commission statistics -->
+              <div class="space-y-8">
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-6">
+                  <h3 class="text-base font-bold text-white font-display">Sales & Ledger Card</h3>
+                  
+                  <div class="space-y-4">
+                    <div>
+                      <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Total Commission Earned</span>
+                      <span class="text-3xl font-black text-emerald-400 font-display block mt-1">LKR ${(ledger.totalCommissionEarned).toLocaleString()}</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 pt-4 border-t border-white/5">
+                      <div>
+                        <span class="text-[9px] text-slate-500 uppercase block font-bold">Commission Rate</span>
+                        <span class="text-sm font-extrabold text-white mt-0.5 block">${ledger.commissionRate * 100}% of sales</span>
+                      </div>
+                      <div>
+                        <span class="text-[9px] text-slate-500 uppercase block font-bold">Active Pipeline Leads</span>
+                        <span class="text-sm font-extrabold text-white mt-0.5 block">${ledger.activeLeads} Leads</span>
+                      </div>
+                    </div>
+
+                    <div class="h-2 w-full bg-slate-900 rounded-full overflow-hidden mt-4">
+                      <div class="h-full bg-emerald-500 rounded-full" style="width: 65%;"></div>
+                    </div>
+                    <span class="text-[9px] text-slate-400 mt-1 block">Quarterly agency sales quota target: 65% achieved</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } 
+        
+        else if (currentUser.role === 'payment_manager') {
+          // PAYMENT MANAGER DASHBOARD VIEW
+          const pendingDeposits = txs.filter(t => t.status === 'Deposit Pending' || t.status === 'Offered');
+          const pendingSettlements = txs.filter(t => t.status === 'Deposit Paid');
+          const pendingCompletions = txs.filter(t => t.status === 'Deed Transferred');
+
+          html = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div class="lg:col-span-2 space-y-8">
+                <!-- Escrow Approvals -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display flex items-center gap-2">
+                    <i data-lucide="vault" class="text-emerald-400 h-5 w-5"></i> Escrow Pending Approvals
+                  </h3>
+
+                  <div class="space-y-6">
+                    <!-- Deposit pending -->
+                    <div class="space-y-3">
+                      <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-white/5 pb-2">1. Security Deposit Releases</h4>
+                      ${
+                        pendingDeposits.length === 0 ?
+                        `<p class="text-xs text-slate-500 pl-2">No security deposits awaiting escrow release.</p>` :
+                        pendingDeposits.map(tx => {
+                          const depositVal = Math.round(tx.offerAmount * 0.1);
+                          return `
+                            <div class="bg-slate-900/40 p-4 rounded-xl border border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                              <div>
+                                <strong class="text-white text-sm">${tx.propertyName}</strong>
+                                <div class="text-[10px] text-slate-400 mt-1 space-x-2">
+                                  <span>Order ID: <strong>#${tx.id}</strong></span>
+                                  <span>•</span>
+                                  <span>Deposit Amount (10%): <strong class="text-emerald-400">LKR ${depositVal.toLocaleString()}</strong></span>
+                                </div>
+                              </div>
+                              <button 
+                                data-tx-id="${tx.id}" 
+                                class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-bold rounded-xl shadow-lg transition cursor-pointer pm-deposit-approve-btn shrink-0"
+                              >
+                                Verify & Approve Deposit
+                              </button>
+                            </div>
+                          `;
+                        }).join('')
+                      }
+                    </div>
+
+                    <!-- Settlement pending -->
+                    <div class="space-y-3 pt-4">
+                      <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-white/5 pb-2">2. Final Settlements Releases</h4>
+                      ${
+                        pendingSettlements.length === 0 ?
+                        `<p class="text-xs text-slate-500 pl-2">No properties awaiting final contract escrow settlements.</p>` :
+                        pendingSettlements.map(tx => {
+                          const depositVal = Math.round(tx.offerAmount * 0.1);
+                          const finalVal = tx.offerAmount - depositVal;
+                          return `
+                            <div class="bg-slate-900/40 p-4 rounded-xl border border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                              <div>
+                                <strong class="text-white text-sm">${tx.propertyName}</strong>
+                                <div class="text-[10px] text-slate-400 mt-1 space-x-2">
+                                  <span>Order ID: <strong>#${tx.id}</strong></span>
+                                  <span>•</span>
+                                  <span>Final Settlement: <strong class="text-emerald-400">LKR ${finalVal.toLocaleString()}</strong></span>
+                                </div>
+                              </div>
+                              <button 
+                                data-tx-id="${tx.id}" 
+                                class="px-4 py-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-bold rounded-xl shadow-lg transition cursor-pointer pm-settlement-approve-btn shrink-0"
+                              >
+                                Verify Settlement & Sign
+                              </button>
+                            </div>
+                          `;
+                        }).join('')
+                      }
+                    </div>
+
+                    <!-- Closing deeds -->
+                    <div class="space-y-3 pt-4">
+                      <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-white/5 pb-2">3. Archive Contract & Close Escrow</h4>
+                      ${
+                        pendingCompletions.length === 0 ?
+                        `<p class="text-xs text-slate-500 pl-2">No completed deeds ready for escrow archiving.</p>` :
+                        pendingCompletions.map(tx => `
+                          <div class="bg-slate-900/40 p-4 rounded-xl border border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div>
+                              <strong class="text-white text-sm">${tx.propertyName}</strong>
+                              <span class="text-[10px] text-slate-400 block mt-0.5">Order ID: <strong>#${tx.id}</strong> • Deed transfer complete. Commission payment releasing to Cavinda.</span>
+                            </div>
+                            <button 
+                              data-tx-id="${tx.id}" 
+                              class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white border border-white/10 active:scale-95 text-xs font-bold rounded-xl transition cursor-pointer pm-complete-btn shrink-0"
+                            >
+                              Release Commission & Close
+                            </button>
+                          </div>
+                        `).join('')
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Escrow metrics -->
+              <div class="space-y-8">
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-5">
+                  <h3 class="text-base font-bold text-white font-display">Escrow Ledger Vault</h3>
+                  
+                  <div class="space-y-4">
+                    <div class="p-4 bg-slate-900/40 border border-white/5 rounded-xl">
+                      <span class="text-[9px] text-slate-500 uppercase block font-bold">Total Vault Locked Funds</span>
+                      <span class="text-2xl font-black text-emerald-400 font-display mt-1 block">LKR 1,800,000</span>
+                      <p class="text-[8px] text-slate-500 mt-1 leading-normal">Currently locked escrow deposits for properties under contract negotiations.</p>
+                    </div>
+
+                    <div class="p-4 bg-slate-900/40 border border-white/5 rounded-xl">
+                      <span class="text-[9px] text-slate-500 uppercase block font-bold">Released Assets Year-to-date</span>
+                      <span class="text-2xl font-black text-white font-display mt-1 block">LKR 38,000,000</span>
+                      <p class="text-[8px] text-slate-500 mt-1 leading-normal">Settled properties released to sellers after deed transfer execution.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } 
+        
+        else {
+          // ADMIN DASHBOARD VIEW
+          const activeUsers = Object.values(store.state.users);
+
+          html = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div class="lg:col-span-2 space-y-8">
+                <!-- User Governance -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="text-emerald-400 h-5 w-5"></i> Platform User Governance
+                  </h3>
+
+                  <div class="divide-y divide-white/5">
+                    ${
+                      activeUsers.map(user => `
+                        <div class="py-3.5 flex items-center justify-between gap-4">
+                          <div class="flex items-center gap-3">
+                            <img src="${user.avatar}" class="h-9 w-9 bg-slate-900 rounded-full border border-white/5 p-0.5">
+                            <div>
+                              <strong class="text-white text-xs font-semibold block">${user.name}</strong>
+                              <span class="text-[10px] text-slate-400 font-mono">${user.email} • <span class="capitalize text-emerald-400">${user.role.replace('_', ' ')}</span></span>
+                            </div>
+                          </div>
+                          
+                          <button 
+                            data-user-id="${user.id}" 
+                            class="px-3 py-1.5 text-xs font-bold rounded-xl active:scale-95 transition cursor-pointer admin-toggle-user-btn ${user.disabled ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}"
+                          >
+                            ${user.disabled ? 'Activate Account' : 'Deactivate User'}
+                          </button>
+                        </div>
+                      `).join('')
+                    }
+                  </div>
+                </div>
+
+                <!-- Global Transactions Ledger -->
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-4">
+                  <h3 class="text-base font-bold text-white font-display">System Transaction Auditing</h3>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-300">
+                      <thead>
+                        <tr class="text-slate-500 border-b border-white/5 uppercase tracking-wider text-[9px] font-bold">
+                          <th class="pb-3">Transaction ID</th>
+                          <th class="pb-3">Property</th>
+                          <th class="pb-3">Contract Value</th>
+                          <th class="pb-3">Buyer Name</th>
+                          <th class="pb-3">Escrow Status</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-white/5">
+                        ${
+                          txs.map(tx => `
+                            <tr>
+                              <td class="py-3 font-mono text-[10px] text-emerald-400">#${tx.id}</td>
+                              <td class="py-3 font-semibold text-white">${tx.propertyName}</td>
+                              <td class="py-3 font-extrabold text-slate-300">LKR ${(tx.offerAmount).toLocaleString()}</td>
+                              <td class="py-3 text-slate-400">${tx.buyerName}</td>
+                              <td class="py-3"><span class="px-2 py-0.5 rounded text-[8px] font-bold ${tx.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">${tx.status}</span></td>
+                            </tr>
+                          `).join('')
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Side global counters -->
+              <div class="space-y-8">
+                <div class="glass-card p-6 rounded-2xl border-white/5 space-y-6">
+                  <h3 class="text-base font-bold text-white font-display">Platform Operations Summary</h3>
+                  
+                  <div class="space-y-4 text-xs">
+                    <div class="flex justify-between items-center py-2 border-b border-white/5">
+                      <span class="text-slate-400">Total Lands Cataloged</span>
+                      <strong class="text-white">${properties.length} Plots</strong>
+                    </div>
+                    <div class="flex justify-between items-center py-2 border-b border-white/5">
+                      <span class="text-slate-400">Active Escrow Contracts</span>
+                      <strong class="text-white">${txs.filter(t => t.status !== 'Completed' && t.status !== 'Rejected').length} Pending</strong>
+                    </div>
+                    <div class="flex justify-between items-center py-2 border-b border-white/5">
+                      <span class="text-slate-400">Completed Land Sales</span>
+                      <strong class="text-white">${txs.filter(t => t.status === 'Completed').length} Trades</strong>
+                    </div>
+                    <div class="flex justify-between items-center py-2">
+                      <span class="text-slate-400">System Gateway Fee</span>
+                      <strong class="text-emerald-400 font-mono">0.05% per Escrow</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        contentArea.innerHTML = html;
+
+        // Re-draw Lucide icons inside loaded dashboard HTML
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+
+        // Register action listeners
+        bindDashboardListeners(currentUser.role, properties.length);
+      }
+
+      function bindDashboardListeners(role, propsLen) {
+        const store = window.appStore;
+
+        if (role === 'seller') {
+          // Seller accept/reject offers
+          document.querySelectorAll('.seller-offer-action-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const propId = this.getAttribute('data-prop-id');
+              const offerId = this.getAttribute('data-offer-id');
+              const action = this.getAttribute('data-action');
+
+              const success = store.respondToOffer(propId, offerId, action === 'accept');
+              if (success) {
+                alert(`You have successfully ${action}ed this offer. Escrow records updated.`);
+                refreshView();
+              }
+            });
+          });
+
+          // Seller adding new listing form
+          const newForm = document.getElementById('new-listing-form');
+          if (newForm) {
+            newForm.addEventListener('submit', function(e) {
+              e.preventDefault();
+              const title = document.getElementById('listing-title').value;
+              const location = document.getElementById('listing-location').value;
+              const district = document.getElementById('listing-district').value;
+              const price = document.getElementById('listing-price').value;
+              const size = document.getElementById('listing-size').value;
+              const deed = document.getElementById('listing-deed').value;
+              const soil = document.getElementById('listing-soil').value;
+              const desc = document.getElementById('listing-description').value;
+
+              const utilities = [];
+              document.querySelectorAll('input[name="utilities"]:checked').forEach(cb => {
+                utilities.push(cb.value);
+              });
+
+              // Alternate default images
+              const image = (propsLen % 2 === 0) ? "assets/land_suburban.png" : "assets/land_lake.png";
+
+              const success = store.createListing(title, location, district, price, size, image, desc, deed, soil, utilities);
+              if (success) {
+                alert(`Property '${title}' has been listed. It is pending deed clearance from real estate agents.`);
+                refreshView();
+              }
+            });
+          }
+        }
+
+        if (role === 'agent') {
+          // Agent approve deeds
+          document.querySelectorAll('.agent-approve-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const propId = this.getAttribute('data-prop-id');
+              const success = store.verifyDeedAndDocuments(propId);
+              if (success) {
+                alert("Deed cleared! Property listed live on public search catalog.");
+                refreshView();
+              }
+            });
+          });
+
+          // Agent completes visits
+          document.querySelectorAll('.agent-complete-visit-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const propId = this.getAttribute('data-prop-id');
+              const visitId = this.getAttribute('data-visit-id');
+              const success = store.completeSiteVisit(propId, visitId);
+              if (success) {
+                alert("Appointment completed.");
+                refreshView();
+              }
+            });
+          });
+        }
+
+        if (role === 'payment_manager') {
+          // Verify deposits
+          document.querySelectorAll('.pm-deposit-approve-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const txId = this.getAttribute('data-tx-id');
+              const success = store.approveDepositPayment(txId);
+              if (success) {
+                alert("Deposit verified and locked in escrow vaults!");
+                refreshView();
+              }
+            });
+          });
+
+          // Release final payments
+          document.querySelectorAll('.pm-settlement-approve-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const txId = this.getAttribute('data-tx-id');
+              const success = store.approveFinalPayment(txId);
+              if (success) {
+                alert("Final settlement funds released! Ownership deed transferred successfully.");
+                refreshView();
+              }
+            });
+          });
+
+          // Complete escrow
+          document.querySelectorAll('.pm-complete-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const txId = this.getAttribute('data-tx-id');
+              const success = store.completeTransaction(txId);
+              if (success) {
+                alert("Escrow complete. Commision ledger credited.");
+                refreshView();
+              }
+            });
+          });
+        }
+
+        if (role === 'admin') {
+          // Admin toggle deactivation
+          document.querySelectorAll('.admin-toggle-user-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const userId = this.getAttribute('data-user-id');
+              const success = store.toggleUserStatus(userId);
+              if (success) {
+                alert("User governance profile updated.");
+                refreshView();
+              }
+            });
+          });
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        loadDashboard();
+      });
+    </script>
+  </body>
+</html>
